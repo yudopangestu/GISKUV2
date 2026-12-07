@@ -368,9 +368,13 @@ function onSingleClickFeatures(evt) {
     var currentFeatureKeys;
     var clusteredFeatures;
     var popupText = '<ul>';
+    var needsPin = false;
     
     map.forEachFeatureAtPixel(pixel, function(feature, layer) {
         if (layer && feature instanceof ol.Feature && (layer.get("interactive") || layer.get("interactive") === undefined)) {
+            if (isPinProtectedLayer(layer)) {
+                needsPin = true;
+            }
             var doPopup = false;
             for (var k in layer.get('fieldImages')) {
                 if (layer.get('fieldImages')[k] !== "Hidden") {
@@ -407,9 +411,55 @@ function onSingleClickFeatures(evt) {
         popupText += '</ul>';
     }
 	
+	popupCoord = coord;
+    if (popupText && needsPin && !isPinUnlocked()) {
+        showPinPrompt(popupText);
+        return;
+    }
 	popupContent = popupText;
-    popupCoord = coord;
     updatePopup();
+}
+
+// ---- PIN protection for HGU and PETA feature information ----
+var INFO_PIN = '8789';
+var PIN_STORAGE_KEY = 'gis_info_pin_ok';
+
+function isPinProtectedLayer(layer) {
+    return (typeof lyr_HGU_13 !== 'undefined' && layer === lyr_HGU_13) ||
+           (typeof lyr_PETA_14 !== 'undefined' && layer === lyr_PETA_14);
+}
+
+function isPinUnlocked() {
+    try { return sessionStorage.getItem(PIN_STORAGE_KEY) === '1'; } catch (e) { return false; }
+}
+
+function showPinPrompt(pendingText) {
+    popupContent =
+        '<form class="pin-prompt" autocomplete="off">' +
+            '<div class="pin-prompt-title"><i class="fas fa-lock"></i> Masukkan PIN</div>' +
+            '<div class="pin-prompt-sub">Informasi HGU / PETA dilindungi PIN.</div>' +
+            '<input type="password" inputmode="numeric" maxlength="8" class="pin-prompt-input" placeholder="PIN" aria-label="PIN" />' +
+            '<button type="submit" class="pin-prompt-btn">Buka</button>' +
+            '<div class="pin-prompt-error" aria-live="polite"></div>' +
+        '</form>';
+    updatePopup();
+    var form = content.querySelector('.pin-prompt');
+    if (!form) return;
+    var input = form.querySelector('.pin-prompt-input');
+    var error = form.querySelector('.pin-prompt-error');
+    setTimeout(function () { input.focus(); }, 50);
+    form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (input.value.trim() === INFO_PIN) {
+            try { sessionStorage.setItem(PIN_STORAGE_KEY, '1'); } catch (err) {}
+            popupContent = pendingText;
+            updatePopup();
+        } else {
+            error.textContent = 'PIN salah. Coba lagi.';
+            input.value = '';
+            input.focus();
+        }
+    });
 }
 
 function onSingleClickWMS(evt) {

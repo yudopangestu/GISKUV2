@@ -1242,3 +1242,12 @@ ul.photon-autocomplete {
     color: var(--muted);
     font-variant-numeric: tabular-nums;
 }
+
+/* PIN prompt for HGU / PETA information */
+.pin-prompt { display: flex; flex-direction: column; gap: 6px; min-width: 200px; padding: 4px 2px; }
+.pin-prompt-title { font-weight: 700; font-size: 14px; }
+.pin-prompt-sub { font-size: 12px; opacity: 0.75; }
+.pin-prompt-input { padding: 6px 8px; font-size: 16px; letter-spacing: 4px; border: 1px solid #bbb; border-radius: 4px; }
+.pin-prompt-btn { padding: 6px 8px; border: 0; border-radius: 4px; background: #1f6feb; color: #fff; font-weight: 600; cursor: pointer; }
+.pin-prompt-btn:hover { background: #1a5fd0; }
+.pin-prompt-error { color: #c62828; font-size: 12px; min-height: 14px; }
