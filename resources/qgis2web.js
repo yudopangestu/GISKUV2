@@ -644,54 +644,169 @@ map.addControl(Abstract);
 	geolocateControl.appendChild(geolocateButton);
 	map.getTargetElement().appendChild(geolocateControl);
 
+	// Soft accuracy halo
 	const accuracyFeature = new ol.Feature();
-	const positionFeature = new ol.Feature({
-	  style: new ol.style.Style({
-		image: new ol.style.Circle({
-		  radius: 6,
-		  fill: new ol.style.Fill({ color: '#3399CC' }),
-		  stroke: new ol.style.Stroke({ color: '#fff', width: 2 }),
-		}),
-	  }),
+	accuracyFeature.setStyle(new ol.style.Style({
+	  fill: new ol.style.Fill({ color: 'rgba(37, 99, 235, 0.10)' }),
+	  stroke: new ol.style.Stroke({ color: 'rgba(37, 99, 235, 0.45)', width: 1.5 }),
+	}));
+
+	const geolocateOverlay = new ol.layer.Vector({
+	  source: new ol.source.Vector({ features: [accuracyFeature] }),
+	  zIndex: 999,
 	});
 
-  const geolocateOverlay = new ol.layer.Vector({
-	  source: new ol.source.Vector({
-		features: [accuracyFeature, positionFeature],
-	  }),
+	// Modern pulsing location dot (HTML overlay, animated with CSS)
+	const myLocationEl = document.createElement('div');
+	myLocationEl.className = 'my-location-marker';
+	myLocationEl.innerHTML =
+	  '<span class="my-location-pulse"></span>' +
+	  '<span class="my-location-pulse my-location-pulse--delay"></span>' +
+	  '<span class="my-location-heading"></span>' +
+	  '<span class="my-location-dot"></span>';
+	const myLocationOverlay = new ol.Overlay({
+	  element: myLocationEl,
+	  positioning: 'center-center',
+	  stopEvent: false,
 	});
-	
+
 	const geolocation = new ol.Geolocation({
 	  projection: map.getView().getProjection(),
+	  trackingOptions: { enableHighAccuracy: true },
 	});
+
+	let pendingZoom = false;
+
+	function flyToPosition(pos) {
+	  const view = map.getView();
+	  const accGeom = geolocation.getAccuracyGeometry();
+	  const targetZoom = Math.max(view.getZoom() || 0, 17);
+	  view.cancelAnimations();
+	  if (accGeom && geolocation.getAccuracy() > 150) {
+		view.fit(accGeom, { padding: [80, 80, 80, 80], maxZoom: 17, duration: 1200 });
+	  } else {
+		view.animate({ center: pos, zoom: targetZoom, duration: 1200, easing: function (t) { return 1 - Math.pow(1 - t, 3); } });
+	  }
+	}
 
 	geolocation.on('change:accuracyGeometry', function () {
 	  accuracyFeature.setGeometry(geolocation.getAccuracyGeometry());
 	});
 
+	// Real-time follow: the dot glides to each new GPS fix and the map keeps it centered
+	let isFollowing = false;
+	let lastPos = null;
+	let glideFrame = null;
+
+	function glideMarker(from, to) {
+	  if (glideFrame) { cancelAnimationFrame(glideFrame); }
+	  if (!from) { myLocationOverlay.setPosition(to); return; }
+	  const start = performance.now();
+	  const duration = 800;
+	  (function step(now) {
+		const t = Math.min(1, (now - start) / duration);
+		const k = 1 - Math.pow(1 - t, 3);
+		myLocationOverlay.setPosition([
+		  from[0] + (to[0] - from[0]) * k,
+		  from[1] + (to[1] - from[1]) * k,
+		]);
+		glideFrame = t < 1 ? requestAnimationFrame(step) : null;
+	  })(start);
+	}
+
 	geolocation.on('change:position', function () {
 	  const coords = geolocation.getPosition();
-	  positionFeature.setGeometry(coords ? new ol.geom.Point(coords) : null);
+	  if (!isTracking || !coords) { lastPos = coords || lastPos; return; }
+	  if (pendingZoom) {
+		pendingZoom = false;
+		geolocateButton.classList.remove('is-loading');
+		myLocationOverlay.setPosition(coords);
+		flyToPosition(coords);
+	  } else {
+		glideMarker(myLocationOverlay.getPosition() || lastPos, coords);
+		if (isFollowing) {
+		  map.getView().animate({ center: coords, duration: 800 });
+		}
+	  }
+	  lastPos = coords;
+	});
+
+	// Heading arrow when the device reports direction of travel
+	geolocation.on('change:heading', function () {
+	  const h = geolocation.getHeading();
+	  if (typeof h === 'number' && !isNaN(h) && (geolocation.getSpeed() || 0) > 0.5) {
+		myLocationEl.classList.add('has-heading');
+		myLocationEl.style.setProperty('--heading', h + 'rad');
+	  } else {
+		myLocationEl.classList.remove('has-heading');
+	  }
+	});
+
+	// If the user pans the map manually, pause following (button click re-centers)
+	map.on('pointerdrag', function () {
+	  if (isTracking && isFollowing) {
+		isFollowing = false;
+		geolocateButton.classList.remove('is-following');
+		geolocateButton.title = 'Re-center on my location';
+	  }
+	});
+
+	geolocation.on('error', function (err) {
+	  pendingZoom = false;
+	  geolocateButton.classList.remove('is-loading');
+	  if (isTracking) {
+		alert('Unable to get your location: ' + (err && err.message ? err.message : 'permission denied'));
+		stopLocate();
+	  }
 	});
 
 	geolocation.setTracking(true);
 
-	function handleGeolocate() {
+	function stopLocate() {
+	  map.removeLayer(geolocateOverlay);
+	  map.removeOverlay(myLocationOverlay);
+	  isTracking = false;
+	  isFollowing = false;
+	  pendingZoom = false;
+	  if (glideFrame) { cancelAnimationFrame(glideFrame); glideFrame = null; }
+	  myLocationOverlay.setPosition(undefined);
+	  geolocateButton.classList.remove('is-active', 'is-loading', 'is-following');
+	  geolocateButton.title = 'My location';
+	}
+
+	function handleGeolocate(e) {
+	  if (e) { e.preventDefault(); }
 	  if (isTracking) {
-		map.removeLayer(geolocateOverlay);
-		isTracking = false;
-	  } else if (geolocation.getTracking()) {
-		map.addLayer(geolocateOverlay);
-		const pos = geolocation.getPosition();
-		if (pos) {
-		  map.getView().setCenter(pos);
+		if (!isFollowing) {
+		  // Re-center and resume following
+		  isFollowing = true;
+		  geolocateButton.classList.add('is-following');
+		  geolocateButton.title = 'Following my location (click to turn off)';
+		  const p = geolocation.getPosition();
+		  if (p) { map.getView().animate({ center: p, duration: 800 }); }
+		  return;
 		}
-		isTracking = true;
+		stopLocate();
+		return;
+	  }
+	  isTracking = true;
+	  isFollowing = true;
+	  geolocateButton.classList.add('is-active', 'is-following');
+	  geolocateButton.title = 'Following my location (click to turn off)';
+	  map.addLayer(geolocateOverlay);
+	  map.addOverlay(myLocationOverlay);
+	  if (!geolocation.getTracking()) { geolocation.setTracking(true); }
+	  const pos = geolocation.getPosition();
+	  if (pos) {
+		myLocationOverlay.setPosition(pos);
+		flyToPosition(pos);
+	  } else {
+		pendingZoom = true;
+		geolocateButton.classList.add('is-loading');
 	  }
 	}
 
 	geolocateButton.addEventListener('click', handleGeolocate);
-	geolocateButton.addEventListener('touchstart', handleGeolocate);
 
 
 //measurement
