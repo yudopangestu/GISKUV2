@@ -422,7 +422,7 @@
         });
     }
 
-    function renderTop(list) {
+    function renderOwnerRanking(list) {
         var g = groupBy(list, 'ownerKey');
         var rows = Object.keys(g).map(function (k) {
             var items = g[k];
@@ -430,7 +430,7 @@
                 label: items[0].ownerDisplay, value: sum(items, 'luas'), count: items.length, items: items,
                 tipe: items[0].tipe, color: COLORS[items[0].tipe]
             };
-        }).sort(function (a, b) { return b.value - a.value; }).slice(0, 10);
+        }).sort(function (a, b) { return b.value - a.value; });
         hbars(el('chart-top'), withText(rows), {
             tip: function (r) {
                 var ends = r.items.map(function (x) { return x.end; }).filter(Boolean).sort(function (a, b) { return a - b; });
@@ -551,7 +551,7 @@
         hbars(el('chart-tipehak'), withText(areaCountRows(current, 'tipehak')), { tip: areaTip });
         hbars(el('chart-komoditas'), withText(areaCountRows(current, 'komoditas')), { tip: areaTip });
         hbars(el('chart-kecamatan'), withText(areaCountRows(current, 'kecamatan').slice(0, 10)), { tip: areaTip });
-        renderTop(current);
+        renderOwnerRanking(current);
         renderTable(current);
     }
 
