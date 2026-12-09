@@ -1323,3 +1323,22 @@ ul.photon-autocomplete {
     z-index: 1;
 }
 .my-location-marker.has-heading .my-location-heading { opacity: 1; }
+
+/* ---------- Dashboard link ---------- */
+.dashboard-link-control {
+    clear: both;
+    position: relative;
+}
+.ol-control .dashboard-link-button::before {
+    content: "";
+    display: block;
+    width: 18px;
+    height: 18px;
+    margin: auto;
+    background-color: currentColor;
+    -webkit-mask: var(--icon) center / contain no-repeat;
+    mask: var(--icon) center / contain no-repeat;
+}
+.ol-control .dashboard-link-button {
+    --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='7' height='9' rx='1'/%3E%3Crect x='14' y='3' width='7' height='5' rx='1'/%3E%3Crect x='14' y='12' width='7' height='9' rx='1'/%3E%3Crect x='3' y='16' width='7' height='5' rx='1'/%3E%3C/svg%3E");
+}

@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#ffffff">
+    <title>Dashboard HGU – Kantor Pertanahan Kabupaten Labuhanbatu</title>
+    <link rel="stylesheet" href="resources/dashboard.css">
+</head>
+<body>
+<div class="viz-root">
+    <header class="db-header">
+        <div>
+            <p class="db-eyebrow">Kantor Pertanahan Kabupaten Labuhanbatu</p>
+            <h1>Dashboard Hak Guna Usaha (HGU)</h1>
+            <p class="db-sub" id="db-sub">Memuat data…</p>
+        </div>
+        <a class="db-maplink" href="index.html">&larr; Kembali ke Peta</a>
+    </header>
+
+    <nav class="db-filters" aria-label="Filter">
+        <label>Tipe Pemilik
+            <select id="f-pemilik">
+                <option value="">Semua</option>
+                <option value="BUMN">BUMN</option>
+                <option value="BUMS">BUMS</option>
+            </select>
+        </label>
+        <label>Tipe Hak
+            <select id="f-tipehak"><option value="">Semua</option></select>
+        </label>
+        <label>Kecamatan
+            <select id="f-kecamatan"><option value="">Semua</option></select>
+        </label>
+        <label>Komoditas
+            <select id="f-komoditas"><option value="">Semua</option></select>
+        </label>
+        <button type="button" id="f-reset" class="db-btn-ghost">Atur ulang</button>
+    </nav>
+
+    <main>
+        <section class="db-kpis" id="kpis" aria-label="Ringkasan"></section>
+
+        <section class="db-grid">
+            <article class="db-card db-span-2">
+                <header class="db-card-head">
+                    <h2>BUMN vs BUMS</h2>
+                    <p>Jumlah bidang, jumlah perusahaan, dan luas (ha)</p>
+                </header>
+                <div id="chart-owner"></div>
+            </article>
+
+            <article class="db-card db-span-2">
+                <header class="db-card-head">
+                    <h2>Luas HGU menurut tahun berakhir</h2>
+                    <p>Luas peta (ha) per periode 5 tahun, dipisah BUMN / BUMS</p>
+                </header>
+                <div class="db-legend" id="legend-expiry"></div>
+                <div id="chart-expiry" class="db-chart"></div>
+            </article>
+
+            <article class="db-card">
+                <header class="db-card-head">
+                    <h2>Status masa berlaku</h2>
+                    <p>Jumlah bidang menurut sisa masa berlaku hak</p>
+                </header>
+                <div id="chart-status"></div>
+            </article>
+
+            <article class="db-card">
+                <header class="db-card-head">
+                    <h2>Tipe hak</h2>
+                    <p>Luas peta (ha) dan jumlah bidang</p>
+                </header>
+                <div id="chart-tipehak"></div>
+            </article>
+
+            <article class="db-card">
+                <header class="db-card-head">
+                    <h2>Komoditas</h2>
+                    <p>Luas peta (ha) dan jumlah bidang</p>
+                </header>
+                <div id="chart-komoditas"></div>
+            </article>
+
+            <article class="db-card">
+                <header class="db-card-head">
+                    <h2>10 kecamatan terluas</h2>
+                    <p>Luas peta (ha)</p>
+                </header>
+                <div id="chart-kecamatan"></div>
+            </article>
+
+            <article class="db-card db-span-2">
+                <header class="db-card-head">
+                    <h2>10 pemilik terluas</h2>
+                    <p>Luas peta (ha); warna menunjukkan tipe pemilik</p>
+                </header>
+                <div class="db-legend" id="legend-top"></div>
+                <div id="chart-top"></div>
+            </article>
+
+            <article class="db-card db-span-2">
+                <header class="db-card-head">
+                    <h2>Daftar tanggal berakhir hak</h2>
+                    <p id="table-caption">Diurutkan dari yang paling cepat berakhir</p>
+                </header>
+                <div class="db-table-tools">
+                    <input type="search" id="t-search" placeholder="Cari pemilik, NIB, no. hak, desa…" aria-label="Cari">
+                    <select id="t-status" aria-label="Status masa berlaku">
+                        <option value="">Semua status</option>
+                        <option value="expired">Sudah berakhir</option>
+                        <option value="y1">Berakhir ≤ 1 tahun</option>
+                        <option value="y5">Berakhir 1–5 tahun</option>
+                        <option value="ok">Lebih dari 5 tahun</option>
+                        <option value="none">Tanggal tidak tersedia</option>
+                    </select>
+                    <button type="button" id="t-csv" class="db-btn-ghost">Unduh CSV</button>
+                </div>
+                <div class="db-table-wrap">
+                    <table class="db-table" id="expiry-table">
+                        <thead>
+                            <tr>
+                                <th data-sort="BERAKHIR" aria-sort="ascending">Berakhir</th>
+                                <th data-sort="sisa">Sisa waktu</th>
+                                <th data-sort="PEMILIK">Pemilik</th>
+                                <th data-sort="tipe">Tipe</th>
+                                <th data-sort="TIPEHAK">Tipe hak</th>
+                                <th data-sort="NO_HAK">No. hak</th>
+                                <th data-sort="NIB">NIB</th>
+                                <th data-sort="KECAMATAN">Kecamatan / Desa</th>
+                                <th data-sort="luas" class="num">Luas (ha)</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+                <p class="db-table-foot" id="table-foot"></p>
+            </article>
+        </section>
+
+        <p class="db-note">
+            Sumber: layer HGU pada peta (atribut LUASPETA, LUASTERTUL, TIPEPEMILI, BERAKHIR, dll.).
+            Luas dihitung dari luas peta (m²) dan dikonversi ke hektare. Tanggal berakhir 30-12-1899 pada data
+            dianggap kosong (nilai bawaan). Jumlah perusahaan dihitung setelah penyeragaman penulisan nama pemilik.
+        </p>
+    </main>
+    <div class="db-tooltip" id="tooltip" role="status" hidden></div>
+</div>
+
+<script src="layers/HGU_13.js"></script>
+<script src="resources/dashboard.js"></script>
+</body>
+</html>
