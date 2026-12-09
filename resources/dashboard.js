@@ -1,5 +1,5 @@
 // Dashboard HGU – computes summary statistics from the HGU layer (json_HGU_13) in the browser.
-(function () {
+(window.HGUEdits ? window.HGUEdits.ready : Promise.resolve()).then(function () {
     'use strict';
 
     if (typeof json_HGU_13 === 'undefined') {
@@ -567,4 +567,4 @@
     el('t-status').addEventListener('change', function () { renderTable(current); });
 
     render();
-})();
+});

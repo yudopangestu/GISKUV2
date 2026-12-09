@@ -397,8 +397,9 @@ function onSingleClickFeatures(evt) {
             } else {
                 currentFeatureKeys = currentFeature.getKeys();
                 if (doPopup) {
+                    var editBtn = (layer === lyr_HGU_13 && window.HGUEdits) ? window.HGUEdits.buttonHtml(currentFeature) : '';
                     popupText += '<li><table>';
-                    popupText += '<a><b>' + layer.get('popuplayertitle') + '</b></a>';
+                    popupText += '<a><b>' + layer.get('popuplayertitle') + '</b>' + editBtn + '</a>';
                     popupText += createPopupField(currentFeature, currentFeatureKeys, layer);
                     popupText += '</table>';
                 }
@@ -452,6 +453,7 @@ function showPinPrompt(pendingText) {
         e.preventDefault();
         if (input.value.trim() === INFO_PIN) {
             try { sessionStorage.setItem(PIN_STORAGE_KEY, '1'); } catch (err) {}
+            if (window.HGUEdits) window.HGUEdits.storePin(input.value.trim());
             popupContent = pendingText;
             updatePopup();
         } else {
